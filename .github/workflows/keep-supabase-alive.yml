@@ -11,6 +11,11 @@ jobs:
     steps:
       - name: Query Supabase REST API
         run: |
-          curl -f -s -o /dev/null \
+          RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/doctors?select=*&limit=1"
+            "${{ secrets.SUPABASE_URL }}/rest/v1/doctors?select=*&limit=1")
+          echo "$RESPONSE"
+          STATUS=$(echo "$RESPONSE" | tr -d '\r' | sed -n 's/^HTTP_STATUS://p')
+          if [ "$STATUS" -ge 400 ]; then
+            exit 1
+          fi
