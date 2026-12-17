@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PageHeader from '../components/ui/PageHeader';
+import Switch from '../components/ui/Switch';
 import { usersApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import type { AuthUser, ModuleKey, UserCreatePayload } from '../types';
@@ -245,28 +246,34 @@ const UsersPage: React.FC = () => {
 
               {form.role === 'normal' && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Module access (select all that apply)</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Module access (toggle to grant)</label>
                   <div className="space-y-2">
                     {MODULES.map((m) => (
-                      <label key={m.key}
-                        className={"flex items-center gap-3 border rounded-lg px-3 py-2.5 cursor-pointer transition-colors " + (form.modules.includes(m.key) ? 'border-blue-400 bg-blue-50/50' : 'border-slate-200 hover:bg-slate-50')}>
-                        <input type="checkbox" checked={form.modules.includes(m.key)} onChange={() => toggleModule(m.key)} className="accent-blue-600 w-4 h-4" />
-                        <span className="flex-1">
-                          <span className="block text-sm font-medium text-slate-800">{m.label}</span>
-                          <span className="block text-[11px] text-slate-500">{m.desc}</span>
-                        </span>
-                        {form.modules.includes(m.key) && <span className="text-[10px] font-semibold text-blue-600 uppercase">Granted</span>}
-                      </label>
+                      <div key={m.key}
+                        className={"rounded-lg border px-3 py-2.5 transition-colors " + (form.modules.includes(m.key) ? 'border-blue-400 bg-blue-50/50' : 'border-slate-200 hover:bg-slate-50')}>
+                        <Switch
+                          checked={form.modules.includes(m.key)}
+                          onChange={() => toggleModule(m.key)}
+                          label={m.label}
+                          description={m.desc}
+                          ariaLabel={'Grant ' + m.label + ' module access'}
+                        />
+                      </div>
                     ))}
                   </div>
                 </div>
               )}
 
               {form.id !== null && (
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="accent-blue-600 w-4 h-4" />
-                  <span className="text-sm text-slate-700">Account active (can sign in)</span>
-                </label>
+                <div className="rounded-lg border border-slate-200 px-3 py-2.5">
+                  <Switch
+                    checked={form.is_active}
+                    onChange={(checked) => setForm({ ...form, is_active: checked })}
+                    label="Account active"
+                    description="User can sign in"
+                    ariaLabel="Account active"
+                  />
+                </div>
               )}
             </div>
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { patientsApi } from '../../services/api';
+import SegmentedToggle from '../ui/SegmentedToggle';
 import type { Doctor } from '../../types';
 
 interface PatientRegistrationFormProps {
@@ -53,17 +54,28 @@ const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = ({
           onChange={(e) => setName(e.target.value)} required
           className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           placeholder="Patient name" />
-        <div className="flex gap-2.5">
-          <select value={gender} onChange={(e) => setGender(e.target.value)}
-            className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-            <option value="Other">Other</option>
-          </select>
-          <input type="number" value={age}
-            onChange={(e) => setAge(e.target.value)} required min={0} max={150}
-            className="w-24 px-3 py-2 border border-gray-300 rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="Age" />
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_6rem] gap-2.5 items-end">
+          <div>
+            <label className="block text-[11px] font-medium text-gray-500 mb-1">Gender</label>
+            <SegmentedToggle
+              ariaLabel="Gender"
+              fullWidth
+              value={gender}
+              onChange={(v) => setGender(v)}
+              options={[
+                { value: 'Male', label: 'Male' },
+                { value: 'Female', label: 'Female' },
+                { value: 'Other', label: 'Other' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium text-gray-500 mb-1">Age *</label>
+            <input type="number" value={age}
+              onChange={(e) => setAge(e.target.value)} required min={0} max={150}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Age" />
+          </div>
         </div>
         <div>
           <input type="tel" value={phone} readOnly

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { reportsApi } from '../services/api';
 import PageHeader from '../components/ui/PageHeader';
 import type {
@@ -47,7 +47,7 @@ const ReportsPage: React.FC = () => {
   const [endDate, setEndDate] = useState(today);
   const [activeReport, setActiveReport] = useState<ReportKey>('dailysummary');
   const [section, setSection] = useState<'OPD' | 'IPD'>('OPD');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [daily, setDaily] = useState<DailySummaryReport | null>(null);
@@ -71,6 +71,12 @@ const ReportsPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // Auto-load the default range (1st of month → today) so the page never starts blank.
+  useEffect(() => {
+    fetchReport('dailysummary');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const selectReport = (key: ReportKey) => {
     setActiveReport(key);
@@ -189,6 +195,9 @@ const ReportsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {daily.rows.length === 0 && (
+                <tr><td colSpan={8} className="px-3 py-8 text-center text-xs text-slate-400">No records found for this date range</td></tr>
+              )}
               {daily.rows.map((row) => (
                 <tr key={row.date}>
                   <td className="font-medium">{d(row.date)}</td>
@@ -226,6 +235,9 @@ const ReportsPage: React.FC = () => {
               <th className="text-right">Consultations</th><th className="text-right">Revenue</th>
             </tr></thead>
             <tbody>
+              {doctorSummary.rows.length === 0 && (
+                <tr><td colSpan={6} className="px-3 py-8 text-center text-xs text-slate-400">No records found for this date range</td></tr>
+              )}
               {doctorSummary.rows.map((row) => (
                 <tr key={row.doctor_id}>
                   <td className="font-medium">{row.doctor_name}</td>
@@ -260,6 +272,9 @@ const ReportsPage: React.FC = () => {
                 <th className="text-right">Fee</th><th>Pay</th>
               </tr></thead>
               <tbody>
+                {patientList.rows.length === 0 && (
+                  <tr><td colSpan={8} className="px-3 py-8 text-center text-xs text-slate-400">No records found for this date range</td></tr>
+                )}
                 {patientList.rows.map((row) => (
                   <tr key={row.consultation_number}>
                     <td className="whitespace-nowrap">{row.consultation_date.slice(0,10)}</td>
@@ -292,6 +307,9 @@ const ReportsPage: React.FC = () => {
               <th className="text-right">Planned</th><th className="text-right">Emergency</th><th className="text-right">Referral</th>
             </tr></thead>
             <tbody>
+              {ipdAdmissions.rows.length === 0 && (
+                <tr><td colSpan={7} className="px-3 py-8 text-center text-xs text-slate-400">No records found for this date range</td></tr>
+              )}
               {ipdAdmissions.rows.map((row) => (
                 <tr key={row.date}>
                   <td className="font-medium">{d(row.date)}</td>
@@ -331,6 +349,9 @@ const ReportsPage: React.FC = () => {
               <th className="text-right">Charges</th><th className="text-right">Paid</th><th className="text-right">Outstanding</th>
             </tr></thead>
             <tbody>
+              {ipdBilling.rows.length === 0 && (
+                <tr><td colSpan={8} className="px-3 py-8 text-center text-xs text-slate-400">No records found for this date range</td></tr>
+              )}
               {ipdBilling.rows.map((row) => (
                 <tr key={row.admission_number}>
                   <td className="font-mono font-medium">{row.admission_number}</td>

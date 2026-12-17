@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { patientsApi, doctorsApi, ipdApi } from '../services/api';
 import type { Patient, Doctor } from '../types';
 import PageHeader from '../components/ui/PageHeader';
+import SegmentedToggle from '../components/ui/SegmentedToggle';
 
 const NewAdmissionPage: React.FC = () => {
   const navigate = useNavigate();
@@ -111,12 +112,19 @@ const NewAdmissionPage: React.FC = () => {
 
     {step === 1 && (<div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
       <h3 className="text-sm font-semibold text-gray-800 mb-3">Select Patient</h3>
-      <div className="flex items-center gap-2 mb-3">
-        <select value={patientSearchMode} onChange={e => setPatientSearchMode(e.target.value as 'phone'|'uhid')}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none bg-white">
-          <option value="phone">Phone</option><option value="uhid">UHID</option></select>
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-3">
+        <SegmentedToggle
+          size="sm"
+          ariaLabel="Search patients by"
+          value={patientSearchMode}
+          onChange={(v) => { setPatientSearchMode(v); setSearchResults([]); setSelectedPatient(null); }}
+          options={[
+            { value: 'phone', label: 'Phone' },
+            { value: 'uhid', label: 'UHID' },
+          ]}
+        />
         <input type="text" value={patientSearch} onChange={e => setPatientSearch(e.target.value)}
-          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Enter phone number or UHID"
+          className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Enter phone number or UHID"
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); searchPatients(); } }} />
         <button onClick={searchPatients} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Search</button>
       </div>
@@ -130,29 +138,54 @@ const NewAdmissionPage: React.FC = () => {
       ))}
       <div className="border-t border-gray-100 pt-3 mt-1">
         {searchResults.length === 0 && patientSearch.length >= 3 && !selectedPatient && (
-          <p className="text-xs text-gray-500 mb-1">No patient found with this {patientSearchMode === 'phone' ? 'phone number' : 'UHID'}. You can register a new patient below.</p>
+          <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            No patient found with this {patientSearchMode === 'phone' ? 'phone number' : 'UHID'}. Register a new patient below to continue.
+          </div>
         )}
         {!selectedPatient && (
           <button onClick={() => { setShowReg(!showReg); if (!showReg) setRegPhone(patientSearch); }}
-            className="text-xs font-medium text-blue-600 hover:underline">
-            {showReg ? 'Cancel registration' : '+ Register a new patient'}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700">
+            {showReg ? 'Hide registration form' : '+ Register a new patient'}
           </button>
         )}
         {showReg && !selectedPatient && (
-          <div className="mt-2 bg-gray-50 rounded-lg border border-gray-200 p-3 max-w-xs space-y-2">
-            <p className="text-xs font-semibold text-gray-700">New Patient Registration</p>
-            <div className="flex gap-2">
-              <input type="text" value={regName} onChange={e => setRegName(e.target.value)} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Full name *" />
-              <select value={regGender} onChange={e => setRegGender(e.target.value)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none bg-white">
-                <option>Male</option><option>Female</option><option>Other</option>
-              </select>
-              <input type="number" value={regAge} onChange={e => setRegAge(e.target.value)} className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Age *" />
+          <div className="mt-3 w-full rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <p className="mb-3 text-xs font-semibold text-gray-700">New Patient Registration</p>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-4">
+                <label className="mb-1 block text-[11px] font-medium text-gray-500">Full name *</label>
+                <input type="text" value={regName} onChange={e => setRegName(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Patient name" />
+              </div>
+              <div className="sm:col-span-5">
+                <label className="mb-1 block text-[11px] font-medium text-gray-500">Gender</label>
+                <SegmentedToggle
+                  ariaLabel="Gender"
+                  fullWidth
+                  value={regGender}
+                  onChange={(v) => setRegGender(v)}
+                  options={[
+                    { value: 'Male', label: 'Male' },
+                    { value: 'Female', label: 'Female' },
+                    { value: 'Other', label: 'Other' },
+                  ]}
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="mb-1 block text-[11px] font-medium text-gray-500">Age *</label>
+                <input type="number" value={regAge} onChange={e => setRegAge(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Age" />
+              </div>
+              <div className="sm:col-span-12">
+                <label className="mb-1 block text-[11px] font-medium text-gray-500">Phone number *</label>
+                <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Phone number" />
+              </div>
             </div>
-            <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none" placeholder="Phone number *" />
-            {regErr && <p className="text-xs text-red-600">{regErr}</p>}
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setShowReg(false)} className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
-              <button onClick={registerPatient} disabled={regSaving} className="px-4 py-1.5 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50">
+            {regErr && <p className="mt-2 text-xs text-red-600">{regErr}</p>}
+            <div className="mt-3 flex justify-end">
+              <button onClick={registerPatient} disabled={regSaving}
+                className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50">
                 {regSaving ? 'Creating...' : 'Create & Continue'}
               </button>
             </div>
@@ -169,9 +202,17 @@ const NewAdmissionPage: React.FC = () => {
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1"><label className="block text-xs font-medium text-gray-600 mb-0.5">Type *</label>
-            <select value={admissionType} onChange={e => setAdmissionType(e.target.value as 'Planned' | 'Emergency' | 'Referral')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none bg-white">
-              <option value="Planned">Planned</option><option value="Emergency">Emergency</option><option value="Referral">Referral</option></select></div>
+            <SegmentedToggle
+              ariaLabel="Admission type"
+              fullWidth
+              value={admissionType}
+              onChange={(v) => setAdmissionType(v)}
+              options={[
+                { value: 'Planned', label: 'Planned' },
+                { value: 'Emergency', label: 'Emergency' },
+                { value: 'Referral', label: 'Referral' },
+              ]}
+            /></div>
           <div className="flex-1"><label className="block text-xs font-medium text-gray-600 mb-0.5">Doctor *</label>
             <select value={admittingDoctorId} onChange={e => setAdmittingDoctorId(parseInt(e.target.value, 10))}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none bg-white">

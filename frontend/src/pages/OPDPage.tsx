@@ -9,6 +9,19 @@ import ConsultationForm from '../components/consultations/ConsultationForm';
 import ConsultationSlip from '../components/consultations/ConsultationSlip';
 import PageHeader from '../components/ui/PageHeader';
 
+const VisitStatusPill: React.FC<{ status: string }> = ({ status }) => {
+  const map: Record<string, { label: string; cls: string }> = {
+    'Active Consultation': { label: 'Active', cls: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200' },
+    'Expired': { label: 'Expired', cls: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200' },
+  };
+  const v = map[status] ?? { label: 'No Consult', cls: 'bg-gray-100 text-gray-500 ring-1 ring-inset ring-gray-200' };
+  return (
+    <span className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${v.cls}`}>
+      {v.label}
+    </span>
+  );
+};
+
 const OPDPage: React.FC = () => {
   const navigate = useNavigate();
   
@@ -46,6 +59,27 @@ const OPDPage: React.FC = () => {
   const [dateStart, setDateStart] = useState('');
   const [dateEnd, setDateEnd] = useState('');
 
+  // Today's OPD visits — shown on initial load so the page is never blank.
+  const [todayVisits, setTodayVisits] = useState<PatientSearchResult[]>([]);
+  const [todayLoading, setTodayLoading] = useState(true);
+  const [todayError, setTodayError] = useState('');
+
+  const loadTodayVisits = async () => {
+    setTodayLoading(true);
+    setTodayError('');
+    try {
+      const d = new Date().toISOString().split('T')[0];
+      const result = await patientsApi.searchByDateRange(d, d);
+      setTodayVisits(result.patients);
+    } catch (err: unknown) {
+      setTodayError(err instanceof Error ? err.message : 'Failed to load today\'s visits');
+    } finally {
+      setTodayLoading(false);
+    }
+  };
+
+  useEffect(() => { loadTodayVisits(); }, []);
+
   const loadDoctors = async () => {
     if (doctors.length > 0) return doctors;
     try { const d = await doctorsApi.list(); setDoctors(d); return d; }
@@ -75,6 +109,7 @@ const OPDPage: React.FC = () => {
 
   const handleRegisterComplete = async () => {
     setShowRegistration(false);
+    loadTodayVisits();
     if (searchedQuery && searchMode === 'phone') await handleSearch(searchedQuery);
   };
 
@@ -92,6 +127,7 @@ const OPDPage: React.FC = () => {
   const handleConsultationCreated = async (consultation: ConsultationResponse) => {
     setShowConsultationForm(null);
     setPrintConsultation(consultation);
+    loadTodayVisits();
     if (searchedQuery && searchMode === 'phone') await handleSearch(searchedQuery);
   };
 
@@ -205,13 +241,62 @@ const OPDPage: React.FC = () => {
         </div>
       )}
 
-      {!searchedQuery && searchResults.length === 0 && !showRegistration && (
-        <div className="mt-16 text-center text-gray-400">
-          <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
-            <div className="text-4xl text-gray-300 mb-3">&#128269;</div>
+      {!searchedQuery && searchResults.length === 0 && !showRegistration && !showConsultationForm && !printConsultation && (
+        <div className="mt-6">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-800 m-0">Today's OPD Visits</h3>
+              <p className="text-[11px] text-gray-500 mt-0.5 m-0">
+                {todayLoading
+                  ? 'Loading…'
+                  : `${todayVisits.length} patient${todayVisits.length !== 1 ? 's' : ''} consulted today`}
+              </p>
+            </div>
+            <button onClick={loadTodayVisits} disabled={todayLoading}
+              className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50">
+              Refresh
+            </button>
           </div>
-          <p className="text-sm font-medium text-gray-500 mb-1">Search for a patient</p>
-          <p className="text-[11px] text-gray-400">Use Phone, UHID, or Date Range above</p>
+
+          {todayError && (
+            <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">{todayError}</div>
+          )}
+
+          {todayLoading && todayVisits.length === 0 ? (
+            <div className="hms-card px-4 py-6 text-center text-xs text-gray-400">Loading today's visits…</div>
+          ) : todayVisits.length === 0 ? (
+            <div className="hms-card px-4 py-8 text-center">
+              <p className="text-sm font-medium text-gray-700 m-0">No OPD visits recorded today yet</p>
+              <p className="text-[11px] text-gray-500 mt-1 m-0">Search by phone, UHID or date range above to find or register a patient.</p>
+            </div>
+          ) : (
+            <div className="hms-card divide-y divide-gray-100 overflow-hidden">
+              {todayVisits.map((item) => (
+                <div key={item.patient.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase flex items-center justify-center shrink-0">
+                    {item.patient.name.trim().slice(0, 2)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-gray-900 m-0 truncate">{item.patient.name}</p>
+                    <p className="text-[11px] text-gray-500 m-0 mt-0.5 truncate">
+                      {item.patient.uhid} · {item.patient.gender}, Age {item.patient.age} · {item.patient.phone_number}
+                    </p>
+                  </div>
+                  <VisitStatusPill status={item.consultation_status} />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button onClick={() => handleNewConsultation(item.patient)}
+                      className="px-2.5 py-1 text-[11px] font-medium text-white bg-emerald-600 rounded-md hover:bg-emerald-700">
+                      Consult
+                    </button>
+                    <button onClick={() => navigate(`/opd/patient/${item.patient.id}/consultations?q=${today()}|${today()}&m=date`)}
+                      className="px-2.5 py-1 text-[11px] font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700">
+                      History
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
